@@ -1,0 +1,43 @@
+<aside class="sidebar">
+
+    <div class="sidebar-brand">
+        <h2>INDUSTRIX</h2>
+        <p>Endpoint Management</p>
+    </div>
+
+    <div class="sidebar-menu">
+
+        <p class="menu-heading">MAIN MENU</p>
+
+        <a href="{% url 'dashboard-home' %}" class="menu-item active">
+            <span>▦</span>
+            Dashboard
+        </a>
+
+        <p class="menu-heading">MANAGEMENT</p>
+
+        <a href="{% url 'dashboard-home' %}" class="menu-item">
+            <span>▣</span>
+            Agent Management
+        </a>
+
+        <a href="{% url 'dashboard-home' %}?inactive=1" class="menu-item">
+            <span>◷</span>
+            Inactive Agents
+        </a>
+
+        <p class="menu-heading">SYSTEM</p>
+
+        <a href="/admin/" class="menu-item">
+            <span>⚙</span>
+            Administration
+        </a>
+
+    </div>
+
+    <div class="sidebar-footer">
+        <p>INDUSTRIX Enterprise</p>
+        <small>Endpoint Monitoring System</small>
+    </div>
+
+</aside>

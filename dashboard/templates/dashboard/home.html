@@ -1,0 +1,509 @@
+
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}INDUSTRIX - Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Dashboard</h4>
+        <p class="text-muted mb-0">Manage and monitor all registered endpoints.</p>
+    </div>
+</div>
+
+<section class="dashboard-kpis" aria-label="Agent summary">
+    <article class="dashboard-kpi"><span class="kpi-icon">▣</span><div><span>Total Active Agents</span><strong id="kpi-total">{{ total_agents }}</strong></div></article>
+    <article class="dashboard-kpi online"><span class="kpi-icon">●</span><div><span>Online Agents</span><strong id="kpi-online">{{ online_agents }}</strong></div></article>
+    <article class="dashboard-kpi offline"><span class="kpi-icon">◌</span><div><span>Offline Agents</span><strong id="kpi-offline">{{ offline_agents }}</strong></div></article>
+    <article class="dashboard-kpi inactive"><span class="kpi-icon">◷</span><div><span>Inactive Agents</span><strong id="kpi-inactive">{{ inactive_agents }}</strong></div></article>
+</section>
+
+<div class="management-panel" id="organization-management">
+
+    <div class="panel-title">Organization Management</div>
+
+    <div class="toolbar">
+
+        {% if user.is_staff %}
+        <button class="btn btn-primary btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#createOrganizationModal">
+            + Create Organization
+        </button>
+        {% endif %}
+
+        <a href="?inactive=1"
+           class="btn btn-outline-warning btn-sm">
+            Inactive Agents
+        </a>
+
+        <a href="{% url 'dashboard-home' %}"
+           class="btn btn-outline-secondary btn-sm">
+            All Endpoints
+        </a>
+
+    </div>
+
+    <div class="management-layout">
+
+        <!-- DOMAIN EXPLORER -->
+        <div class="tree-panel">
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Domain Explorer</strong>
+                <span class="text-muted small">
+                    {{ organizations|length }} Organizations
+                </span>
+            </div>
+
+            <a href="{% url 'dashboard-home' %}"
+               class="tree-item {% if not selected_organization and not selected_domain and not selected_ou and not show_inactive %}active{% endif %}">
+                🖥 All Endpoints ({{ total_agents }})
+            </a>
+
+            <div class="hierarchy-tree mt-3">
+
+                {% for organization in organizations %}
+
+                <div class="hierarchy-node organization-node">
+
+                    <div class="hierarchy-row">
+
+                        <button type="button"
+                                class="tree-toggle"
+                                data-tree-toggle>
+                            ▸
+                        </button>
+
+                        <a class="hierarchy-link"
+                           href="?organization={{ organization.id }}">
+                            🏢 {{ organization.name }}
+                            <span class="tree-count">{{ organization.agent_count }}</span>
+                        </a>
+
+                        {% if user.is_staff %}
+                        <button type="button"
+                                class="tree-more"
+                                data-menu-toggle>⋮</button>
+
+                        <div class="hierarchy-menu">
+
+                            <button type="button"
+                                    data-action="create-domain"
+                                    data-parent-id="{{ organization.id }}"
+                                    data-url="{% url 'create-domain' %}">
+                                + Create Domain
+                            </button>
+
+                            <button type="button"
+                                    data-action="rename"
+                                    data-name="{{ organization.name }}"
+                                    data-url="{% url 'update-organization' organization.id %}">
+                                Rename
+                            </button>
+
+                            <button type="button"
+                                    data-action="settings"
+                                    data-name="{{ organization.name }}"
+                                    data-description="{{ organization.description|default:'' }}"
+                                    data-active="{{ organization.is_active|yesno:'1,0' }}"
+                                    data-url="{% url 'organization-settings' organization.id %}">
+                                Settings
+                            </button>
+
+                            <button type="button"
+                                    class="text-danger"
+                                    data-action="delete"
+                                    data-name="{{ organization.name }}"
+                                    data-url="{% url 'delete-organization' organization.id %}">
+                                Delete
+                            </button>
+
+                        </div>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="hierarchy-children">
+
+                        {% for domain in organization.domains.all %}
+
+                        <div class="hierarchy-node domain-node">
+
+                            <div class="hierarchy-row">
+
+                                <button type="button"
+                                        class="tree-toggle"
+                                        data-tree-toggle>
+                                    ▸
+                                </button>
+
+                                <a class="hierarchy-link"
+                                   href="?organization={{ organization.id }}&domain={{ domain.id }}">
+                                    🌐 {{ domain.name }}
+                                    <span class="tree-count">{{ domain.agent_count }}</span>
+                                </a>
+
+                                {% if user.is_staff %}
+                                <button type="button"
+                                        class="tree-more"
+                                        data-menu-toggle>⋮</button>
+
+                                <div class="hierarchy-menu">
+
+                                    <form method="POST" action="{% url 'create-ou' %}">
+                                        {% csrf_token %}
+
+                                        <input type="hidden"
+                                               name="domain"
+                                               value="{{ domain.id }}">
+
+                                        <input type="text"
+                                               name="name"
+                                               class="form-control form-control-sm m-2"
+                                               placeholder="New Root OU name"
+                                               maxlength="150"
+                                               required>
+
+                                        <button type="submit">+ Create Root OU</button>
+                                    </form>
+
+                                    <button type="button"
+                                            data-action="rename"
+                                            data-name="{{ domain.name }}"
+                                            data-url="{% url 'update-domain' domain.id %}">
+                                        Rename
+                                    </button>
+
+                                    <button type="button"
+                                            data-action="settings"
+                                            data-name="{{ domain.name }}"
+                                            data-description="{{ domain.description|default:'' }}"
+                                            data-active="{{ domain.is_active|yesno:'1,0' }}"
+                                            data-url="{% url 'domain-settings' domain.id %}">
+                                        Settings
+                                    </button>
+
+                                    <button type="button"
+                                            class="text-danger"
+                                            data-action="delete"
+                                            data-name="{{ domain.name }}"
+                                            data-url="{% url 'delete-domain' domain.id %}">
+                                        Delete
+                                    </button>
+
+                                </div>
+                                {% endif %}
+
+                            </div>
+
+                            <div class="hierarchy-children">
+
+                                {% include "dashboard/partials/hierarchy_ou_node.html" with ou_nodes=domain.ou_tree %}
+
+                            </div>
+
+                        </div>
+
+                        {% empty %}
+                        <div class="tree-empty">No Domains created.</div>
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                {% empty %}
+                <div class="tree-empty">No Organizations created yet.</div>
+                {% endfor %}
+
+            </div>
+
+            <hr>
+
+            <a href="?inactive=1"
+               class="tree-item {% if show_inactive %}active{% endif %}">
+                🗄 Inactive Agents ({{ inactive_agents }})
+            </a>
+
+        </div>
+
+        <!-- ENDPOINT TABLE -->
+        <div class="endpoint-panel" id="all-endpoints">
+
+            <div class="d-flex justify-content-between mb-3">
+
+                <strong>
+                    {% if show_inactive %}
+                        Inactive Agents
+                    {% elif selected_ou %}
+                        {{ selected_ou.name }} and descendants
+                    {% elif selected_domain %}
+                        {{ selected_domain.name }}
+                    {% elif selected_organization %}
+                        {{ selected_organization.name }}
+                    {% else %}
+                        All Endpoints
+                    {% endif %}
+                </strong>
+
+                <span class="text-muted small">
+                    {{ agent_page.paginator.count }} Agents
+                </span>
+
+            </div>
+
+            <form method="get" class="endpoint-search-form" action="#all-endpoints">
+                {% for key,value in search_filters.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+                <input class="form-control form-control-sm" type="search" name="q" value="{{ search }}" placeholder="Search hostname, user, IP or Agent ID" aria-label="Search endpoints"><button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+
+            {% if user.is_staff %}
+            <form method="POST"
+                  action="{% url 'bulk-agent-action' %}"
+                  id="bulkAgentForm">
+                {% csrf_token %}
+                <div class="bulk-agent-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="small text-muted" id="selectedAgentCount">0 selected</span>
+                    <select name="action" id="bulkAgentAction" class="form-select form-select-sm">
+                        <option value="">Choose action</option>
+                        <option value="assign">Assign / move to OU</option>
+                        <option value="unassign">Remove from OU</option>
+                        <option value="delete">Delete Agents</option>
+                    </select>
+                    <select name="organizational_unit" id="bulkAgentOU" class="form-select form-select-sm" disabled>
+                        <option value="">Choose destination OU</option>
+                        {% for org_option in organizations %}
+                            {% for domain_option in org_option.domains.all %}
+                                {% for ou_option in domain_option.all_ous %}
+                                    {% if ou_option.is_active and domain_option.is_active and org_option.is_active %}
+                                    <option value="{{ ou_option.id }}">{{ org_option.name }} / {{ domain_option.name }} / {{ ou_option.name }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">OK</button>
+                </div>
+            {% endif %}
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle endpoint-table">
+
+                    <thead>
+                        <tr>
+                            <th><a href="{{ table_headers.hostname.url }}">{% if user.is_staff %}☐ {% endif %}Hostname {{ table_headers.hostname.icon }}</a></th>
+                            <th><a href="{{ table_headers.username.url }}">Logged-in User {{ table_headers.username.icon }}</a></th>
+                            <th><details class="header-filter"><summary>Windows Version ▾</summary><form method="get">{% for key,value in preserved_filters.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<select name="windows"><option value="" {% if not windows_filter %}selected{% endif %}>All</option><option value="win10" {% if windows_filter == 'win10' %}selected{% endif %}>Windows 10</option><option value="win11" {% if windows_filter == 'win11' %}selected{% endif %}>Windows 11</option><option value="other" {% if windows_filter == 'other' %}selected{% endif %}>Other/Unknown</option></select><button>Apply</button></form></details></th>
+                            <th>Domain Hierarchy</th><th><a href="{{ table_headers.ip.url }}">IP Address {{ table_headers.ip.icon }}</a></th>
+                            <th><a href="{{ table_headers.cpu.url }}">CPU Usage {{ table_headers.cpu.icon }}</a></th><th><a href="{{ table_headers.ram.url }}">RAM Usage {{ table_headers.ram.icon }}</a></th><th><a href="{{ table_headers.disk.url }}">Disk Usage {{ table_headers.disk.icon }}</a></th><th><a href="{{ table_headers.latency.url }}">Network Latency {{ table_headers.latency.icon }}</a></th>
+                            <th><details class="header-filter"><summary>Status ▾</summary><form method="get">{% for key,value in preserved_filters.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}<select name="status"><option value="" {% if not status_filter %}selected{% endif %}>All</option><option value="online" {% if status_filter == 'online' %}selected{% endif %}>Online</option><option value="offline" {% if status_filter == 'offline' %}selected{% endif %}>Offline</option><option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option></select><button>Apply</button></form></details></th>
+                            <th>Last Downtime</th><th><a href="{{ table_headers.alerts.url }}">Alerts {{ table_headers.alerts.icon }}</a></th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="agentTableBody">
+
+                        {% for agent in latest_agents %}
+
+                        <tr class="agent-row" data-agent-id="{{ agent.agent_id }}">
+                            <td>
+                                {% if user.is_staff %}<input type="checkbox" class="agent-select" name="agent_ids" value="{{ agent.agent_id }}" aria-label="Select {{ agent.hostname }}">{% endif %}
+                                {% if user.is_staff %}
+                                <a href="{% url 'endpoint_details' agent.agent_id %}"
+                                   class="text-decoration-none fw-semibold">
+                                    {{ agent.hostname }}
+                                </a>
+                                {% else %}
+                                    {{ agent.hostname }}
+                                {% endif %}
+                            </td>
+
+                            <td>{{ agent.username|default:"Not available" }}</td>
+                            <td>{{ agent.windows_display }}</td>
+                            <td class="truncate-cell" title="{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.organization.name }} / {{ agent.organizational_unit.domain.name }} / {% if agent.organizational_unit.parent %}{{ agent.organizational_unit.parent.name }} / {% endif %}{{ agent.organizational_unit.name }}{% else %}Unassigned{% endif %}">{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.organization.name }} / {{ agent.organizational_unit.domain.name }} / {% if agent.organizational_unit.parent %}{{ agent.organizational_unit.parent.name }} / {% endif %}{{ agent.organizational_unit.name }}{% else %}Unassigned{% endif %}</td>
+                            <td>{{ agent.latest_local_ip|default:agent.ip_address|default:"—" }}</td>
+
+                            <td>
+                                <span class="live-metric{% if agent.latest_metrics_stale %} metric-stale{% endif %}" data-metric="cpu" title="Recorded {{ agent.latest_metric_at|date:'d M Y H:i:s T' }}{% if agent.latest_metrics_stale %} stale{% endif %}">{% if agent.latest_cpu_usage != None %}{{ agent.latest_cpu_usage|floatformat:0 }}%{% else %}—{% endif %}</span>
+                                {% if agent.latest_cpu_usage != None %}<div class="metric-bar">
+                                    <div class="metric-fill cpu-fill"
+                                         style="--usage: {{ agent.latest_cpu_usage }}%;"></div>
+                                </div>{% endif %}
+                            </td>
+
+                            <td>
+                                <span class="live-metric{% if agent.latest_metrics_stale %} metric-stale{% endif %}" data-metric="ram" title="Recorded {{ agent.latest_metric_at|date:'d M Y H:i:s T' }}{% if agent.latest_metrics_stale %} stale{% endif %}">{% if agent.latest_ram_percent != None %}{{ agent.latest_ram_percent|floatformat:0 }}%{% else %}—{% endif %}</span>
+                                {% if agent.latest_ram_percent != None %}<div class="metric-bar">
+                                    <div class="metric-fill ram-fill"
+                                         style="--usage: {{ agent.latest_ram_percent }}%;"></div>
+                                </div>{% endif %}
+                            </td>
+
+                            <td>
+                                <span class="live-metric{% if agent.latest_drive_stale %} metric-stale{% endif %}" data-metric="disk" title="{{ agent.latest_drive_letter }} recorded {{ agent.latest_drive_at|date:'d M Y H:i:s T' }}{% if agent.latest_drive_stale %} stale{% endif %}">{% if agent.latest_drive_usage != None %}{{ agent.latest_drive_usage|floatformat:0 }}% {{ agent.latest_drive_letter }}{% else %}—{% endif %}</span>
+                                {% if agent.latest_drive_usage != None %}<div class="metric-bar">
+                                    <div class="metric-fill disk-fill"
+                                         style="--usage: {{ agent.latest_drive_usage }}%;"></div>
+                                </div>{% endif %}
+                            </td>
+
+                            <td>
+                                {% if agent.latest_network_at and agent.latest_latency != None %}
+                                    <span data-metric="latency" title="Recorded {{ agent.latest_network_at|date:'d M Y H:i:s T' }}">{{ agent.latest_latency|floatformat:0 }} ms</span>
+                                {% else %}
+                                    <span data-metric="latency">—</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if agent.is_inactive or agent.management_status != "active" %}
+                                    <span class="status-inactive">Inactive</span>
+                                {% elif agent.status == "online" %}
+                                    <span class="status-online">Online</span>
+                                {% else %}
+                                    <span class="status-offline">Offline</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ agent.last_downtime_display }}</td>
+                            <td><span class="alert-count" title="Unresolved alerts">{{ agent.unresolved_alert_count }}</span></td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="12" class="text-center text-muted">
+                                No endpoints found.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+            {% if agent_page.has_previous or agent_page.has_next %}
+            <div class="d-flex justify-content-between align-items-center mt-3 small">
+                <span class="text-muted">Page {{ agent_page.number }} of {{ agent_page.paginator.num_pages }} · {{ agent_page.paginator.count }} endpoints</span>
+                <div class="d-flex gap-2">{% if agent_page.previous_url %}<a class="btn btn-outline-secondary btn-sm" href="{{ agent_page.previous_url }}">Previous</a>{% endif %}{% if agent_page.next_url %}<a class="btn btn-outline-secondary btn-sm" href="{{ agent_page.next_url }}">Next</a>{% endif %}</div>
+            </div>
+            {% endif %}
+            {% if user.is_staff %}</form>{% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- CREATE ORGANIZATION MODAL -->
+<div class="modal fade" id="createOrganizationModal" tabindex="-1">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form method="POST" action="{% url 'create-organization' %}">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Create Organization</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label">Organization Name</label>
+                        <input type="text"
+                               name="name"
+                               class="form-control"
+                               maxlength="150"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description"
+                                  class="form-control"
+                                  rows="3"></textarea>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Create Organization
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+  const rows = [...document.querySelectorAll(".agent-row[data-agent-id]")];
+  const url = "{% url 'endpoints_live_data' %}";
+  const refresh = async () => {
+    if (document.hidden || !rows.length) return;
+    const ids = rows.map(row => row.dataset.agentId).join(",");
+    try {
+      const response = await fetch(`${url}?ids=${encodeURIComponent(ids)}`, {credentials:"same-origin", cache:"no-store"});
+      if (!response.ok) return;
+      const payload = await response.json();
+      const counts = payload.counts || {};
+      for (const [key, id] of [["total","kpi-total"],["online","kpi-online"],["offline","kpi-offline"],["inactive","kpi-inactive"]]) {
+        const node = document.getElementById(id); if (node && counts[key] !== undefined) node.textContent = counts[key];
+      }
+      rows.forEach(row => {
+        const metrics = payload.metrics[row.dataset.agentId]; if (!metrics) return;
+        for (const name of ["cpu","ram","disk"]) {
+          const cell = row.querySelector(`[data-metric="${name}"]`);
+          if (!cell) continue;
+          const value = metrics[name];
+          cell.textContent = value === null || value === undefined ? (name === "disk" ? "—" : "—") : `${Math.round(value)}%${name === "disk" && metrics.drive ? ` ${metrics.drive}` : ""}`;
+          cell.title = `${metrics[`${name === "disk" ? "drive" : "metric"}_at`] || "No timestamp"}${(name === "disk" ? metrics.disk_stale : metrics.metric_stale) ? " · Stale" : ""}`;
+          cell.classList.toggle("metric-stale", Boolean(name === "disk" ? metrics.disk_stale : metrics.metric_stale));
+          const fill = cell.parentElement.querySelector(".metric-fill");
+          if (fill && value !== null && value !== undefined) fill.style.setProperty("--usage", `${value}%`);
+        }
+        const latency = row.querySelector('[data-metric="latency"]');
+        if (latency) {
+          latency.textContent = metrics.latency === null || metrics.latency === undefined ? "—" : `${Math.round(metrics.latency)} ms`;
+          latency.title = `${metrics.network_at || "No timestamp"}${metrics.network_stale ? " · Stale" : ""}`;
+          latency.classList.toggle("metric-stale", Boolean(metrics.network_stale));
+        }
+      });
+    } catch (_) { /* Keep the last stored values; the next poll retries. */ }
+  };
+  refresh();
+  const timer = setInterval(refresh, 7000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+</script>
+{% endblock %}

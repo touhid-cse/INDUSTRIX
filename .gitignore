@@ -1,0 +1,59 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+media/
+staticfiles/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# PostgreSQL / Database Backup
+*.sql
+*.dump
+*.backup
+*.bak
+
+# IDE
+.vscode/
+.idea/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Temporary Files
+*.tmp
+*.temp
+*.swp
+
+# Build Files
+build/
+dist/
+*.egg-info/
+
+# Test Cache
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Secrets / Certificates
+*.pem
+*.key
+*.p12
+*.pfx

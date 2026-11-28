@@ -1,0 +1,186 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ agent.hostname }} | INDUSTRIX Endpoint</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'dashboard/css/endpoint_details.css' %}">
+</head>
+<body class="endpoint-page">
+<main class="endpoint-shell">
+    <header class="endpoint-header">
+        <div class="endpoint-heading-row">
+            <div>
+                <a class="endpoint-back" href="{% url 'dashboard-home' %}">← Back to Endpoints</a>
+                <div class="endpoint-title-line">
+                    <h1>{{ agent.hostname }}</h1>
+                    <span class="endpoint-status {{ agent.status }}">{{ agent.get_status_display }}</span>
+                </div>
+                <p class="endpoint-subtitle">
+                    Agent {{ agent.agent_id }}
+                    {% if agent.hardware_uuid %}<span>· Hardware UUID {{ agent.hardware_uuid }}</span>{% endif %}
+                </p>
+            </div>
+            <div class="endpoint-header-meta">
+                <span>Last heartbeat</span>
+                <strong>{% if agent.last_seen %}{{ agent.last_seen|date:"d M Y, H:i:s T" }}{% else %}Not reported{% endif %}</strong>
+                <span>Registered {{ agent.created_at|date:"d M Y, H:i T" }}</span>
+            </div>
+        </div>
+        <div class="endpoint-identity-strip">
+            <div><span>Signed-in user</span><strong>{{ agent.username|default:"Not reported" }}</strong></div>
+            <div><span>Windows</span><strong>{{ agent.os_version|default:"Not reported" }}</strong></div>
+            <div><span>IP address</span><strong>{% if latest_network_metric and latest_network_metric.local_ip %}{{ latest_network_metric.local_ip }}{% else %}{{ agent.ip_address|default:"Not reported" }}{% endif %}</strong></div>
+            <div><span>MAC address</span><strong>{% if latest_network_metric and latest_network_metric.mac_address %}{{ latest_network_metric.mac_address }}{% else %}{{ agent.mac_address|default:"Not reported" }}{% endif %}</strong></div>
+            <div><span>Organization</span><strong>{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.organization.name }}{% else %}Unassigned{% endif %}</strong></div>
+            <div><span>Managed domain / OU</span><strong>{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.name }} / {{ agent.organizational_unit.name }}{% else %}Not assigned{% endif %}</strong></div>
+        </div>
+    </header>
+
+    <nav class="endpoint-nav" aria-label="Endpoint sections">
+        <a href="#overview">Overview</a><a href="#system">System</a><a href="#hardware">Hardware</a>
+        <a href="#software">Software</a><a href="#performance">Performance</a>
+        <a href="#network">Network</a><a href="#events">Windows Events</a>
+    </nav>
+
+    <section id="overview" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">CURRENT STATE</span><h2>Overview</h2></div></div>
+        <div class="endpoint-kpis">
+            <article class="endpoint-kpi"><span>CPU usage</span><strong>{% if latest_metric %}{{ latest_metric.cpu_usage|floatformat:1 }}%{% else %}Not reported{% endif %}</strong><small>{% if latest_metric %}{{ latest_metric.recorded_at|date:"d M Y, H:i:s T" }}{% else %}No measurement{% endif %}</small></article>
+            <article class="endpoint-kpi"><span>Memory usage</span><strong>{% if latest_metric %}{{ latest_metric.ram_percent|floatformat:1 }}%{% else %}Not reported{% endif %}</strong><small>{% if latest_metric %}{{ latest_metric.ram_used|floatformat:2 }} / {{ latest_metric.ram_total|floatformat:2 }} GB · {{ latest_metric.recorded_at|date:"H:i:s T" }}{% else %}No measurement{% endif %}</small></article>
+            <article class="endpoint-kpi"><span>System drive usage</span><strong>{% if latest_metric %}{{ latest_metric.disk_percent|floatformat:1 }}%{% else %}Not reported{% endif %}</strong><small>{% if latest_metric %}{{ latest_metric.disk_free|floatformat:2 }} GB free · {{ latest_metric.recorded_at|date:"H:i:s T" }}{% else %}No measurement{% endif %}</small></article>
+            <article class="endpoint-kpi"><span>Server latency</span><strong>{% if latest_network_metric and latest_network_metric.server_latency != None %}{{ latest_network_metric.server_latency|floatformat:1 }} ms{% else %}Not reported{% endif %}</strong><small>{% if latest_network_metric %}{{ latest_network_metric.recorded_at|date:"d M Y, H:i:s T" }}{% else %}No measurement{% endif %}</small></article>
+        </div>
+        {% if metric_is_stale or network_metric_is_stale %}<p class="endpoint-stale">A displayed measurement is older than 30 seconds. Its original timestamp is shown; it may not represent current state.</p>{% endif %}
+    </section>
+
+    <section id="system" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">IDENTITY AND PLATFORM</span><h2>System information</h2></div></div>
+        <div class="endpoint-data-grid">
+            <div><span>Agent UUID</span><strong>{{ agent.agent_id }}</strong></div>
+            <div><span>SMBIOS / hardware UUID</span><strong>{{ agent.hardware_uuid|default:"Not reported" }}</strong></div>
+            <div><span>Hostname</span><strong>{{ agent.hostname }}</strong></div>
+            <div><span>Logged-in username</span><strong>{{ agent.username|default:"Not reported" }}</strong></div>
+            <div><span>Windows platform string</span><strong>{{ agent.os_version|default:"Not reported" }}</strong></div>
+            <div><span>OS architecture</span><strong>{{ hardware.os_architecture|default:"Not reported" }}</strong></div>
+            <div><span>CPU architecture</span><strong>{{ hardware.cpu_architecture|default:"Not reported" }}</strong></div>
+            <div><span>Organization</span><strong>{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.organization.name }}{% else %}Not assigned{% endif %}</strong></div>
+            <div><span>Domain</span><strong>{% if agent.organizational_unit %}{{ agent.organizational_unit.domain.name }}{% else %}Not assigned{% endif %}</strong></div>
+            <div><span>Organizational unit</span><strong>{% if agent.organizational_unit %}{{ agent.organizational_unit.name }}{% else %}Not assigned{% endif %}</strong></div>
+            <div><span>Windows AD domain</span><strong>Not reported by Agent</strong></div>
+            <div><span>Last startup</span><strong>{% if hardware.last_boot_time %}{{ hardware.last_boot_time|date:"d M Y, H:i:s T" }}{% else %}Not reported{% endif %}</strong></div>
+            <div><span>Latest reported uptime</span><strong>{% if latest_metric %}{{ latest_metric.uptime|floatformat:0 }} seconds{% else %}Not reported{% endif %}</strong></div>
+            <div><span>Agent status</span><strong>{{ agent.get_status_display }}{% if agent.last_seen %} · {{ agent.last_seen|timesince }} ago{% endif %}</strong></div>
+            <div><span>Management state</span><strong>{{ agent.get_management_status_display }}{% if agent.is_inactive %} · Inactive{% endif %}</strong></div>
+            <div><span>Agent registered</span><strong>{{ agent.created_at|date:"d M Y, H:i:s T" }}</strong></div>
+            <div><span>Inventory last scanned</span><strong>{% if hardware.last_inventory_scan_at %}{{ hardware.last_inventory_scan_at|date:"d M Y, H:i:s T" }}{% else %}Not reported{% endif %}</strong></div>
+        </div>
+    </section>
+
+    <section id="hardware" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">CURRENT INVENTORY</span><h2>Hardware inventory</h2></div><span class="section-note">{% if hardware.last_inventory_scan_at %}Scanned {{ hardware.last_inventory_scan_at|date:"d M Y, H:i T" }}{% else %}Inventory scan not reported{% endif %}</span></div>
+        <div class="endpoint-panel">
+            <h3>Processor and memory summary</h3>
+            <div class="endpoint-data-grid">
+                <div><span>CPU manufacturer</span><strong>{{ hardware.processor_brand|default:"Not reported" }}</strong></div>
+                <div><span>Processor model</span><strong>{{ hardware.processor_name|default:"Not reported" }}</strong></div>
+                <div><span>Cores / threads</span><strong>{% if hardware.cpu_cores != None %}{{ hardware.cpu_cores }} / {{ hardware.cpu_threads|default:"Not reported" }}{% else %}Not reported{% endif %}</strong></div>
+                <div><span>Maximum frequency</span><strong>{% if hardware.cpu_max_frequency_ghz %}{{ hardware.cpu_max_frequency_ghz }} GHz{% else %}Not reported{% endif %}</strong></div>
+                <div><span>Total physical RAM</span><strong>{% if hardware.total_ram_gb %}{{ hardware.total_ram_gb }} GB{% else %}Not reported{% endif %}</strong></div>
+            </div>
+            <h3>RAM modules</h3>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Slot</th><th>Manufacturer</th><th>Capacity</th><th>Type</th><th>Rated speed</th><th>Configured speed</th><th>Part number</th><th>Serial</th></tr></thead><tbody>
+                {% for item in hardware.ram_modules.all %}<tr><td>{{ item.slot_locator|default:"Not reported" }}</td><td>{{ item.manufacturer|default:"Not reported" }}</td><td>{% if item.capacity_gb != None %}{{ item.capacity_gb }} GB{% else %}Not reported{% endif %}</td><td>{{ item.ram_type|default:"Not reported" }}</td><td>{% if item.speed_mhz %}{{ item.speed_mhz }} MHz{% else %}Not reported{% endif %}</td><td>{% if item.configured_speed_mhz %}{{ item.configured_speed_mhz }} MHz{% else %}Not reported{% endif %}</td><td>{{ item.part_number|default:"Not reported" }}</td><td>{{ item.serial_number|default:"Not reported" }}</td></tr>{% empty %}<tr><td colspan="8" class="empty-row">No RAM module inventory reported.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <h3>Physical disks</h3>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Model</th><th>Manufacturer</th><th>Capacity</th><th>Media</th><th>Health</th><th>Operational state</th><th>Bus</th><th>Firmware</th><th>Serial / unique ID</th></tr></thead><tbody>
+                {% for item in hardware.physical_disks.all %}<tr><td>{{ item.model|default:"Not reported" }}</td><td>{{ item.manufacturer|default:"Not reported" }}</td><td>{% if item.size_gb != None %}{{ item.size_gb }} GB{% else %}Not reported{% endif %}</td><td>{{ item.media_type|default:"Not reported" }}</td><td>{{ item.health_status|default:"Not reported" }}</td><td>{{ item.operational_status|default:"Not reported" }}</td><td>{{ item.bus_type|default:"Not reported" }}</td><td>{{ item.firmware_version|default:"Not reported" }}</td><td>{{ item.serial_number|default:item.unique_id|default:"Not reported" }}</td></tr>{% empty %}<tr><td colspan="9" class="empty-row">No physical disk inventory reported.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <h3>Graphics adapters</h3>
+            <p class="section-note">Adapter memory is the value reported by Windows CIM; on some adapters it may be shared or capped and should not be treated as a verified dedicated VRAM value.</p>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Name</th><th>Manufacturer / compatibility</th><th>Video processor</th><th>Reported adapter memory</th><th>Driver version</th><th>Driver date</th><th>Device identifier</th></tr></thead><tbody>
+                {% for item in hardware.gpus.all %}<tr><td>{{ item.name|default:"Not reported" }}</td><td>{{ item.manufacturer|default:"Not reported" }}</td><td>{{ item.video_processor|default:"Not reported" }}</td><td>{% if item.memory_gb %}{{ item.memory_gb }} GB{% else %}Not reported{% endif %}</td><td>{{ item.driver_version|default:"Not reported" }}</td><td>{{ item.driver_date|default:"Not reported" }}</td><td>{{ item.pnp_device_id|default:"Not reported" }}</td></tr>{% empty %}<tr><td colspan="7" class="empty-row">No graphics adapter inventory reported.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <h3>Motherboard and BIOS</h3>
+            <div class="endpoint-data-grid">
+                <div><span>Motherboard manufacturer</span><strong>{{ hardware.motherboard_manufacturer|default:"Not reported" }}</strong></div><div><span>Model</span><strong>{{ hardware.motherboard_model|default:"Not reported" }}</strong></div><div><span>Product</span><strong>{{ hardware.motherboard_product|default:"Not reported" }}</strong></div><div><span>Serial</span><strong>{{ hardware.motherboard_serial_number|default:"Not reported" }}</strong></div><div><span>BIOS manufacturer</span><strong>{{ hardware.bios_manufacturer|default:"Not reported" }}</strong></div><div><span>BIOS version</span><strong>{{ hardware.bios_version|default:"Not reported" }}</strong></div><div><span>BIOS release date</span><strong>{{ hardware.bios_release_date|default:"Not reported" }}</strong></div>
+            </div>
+            <h3>Physical network adapters</h3>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Adapter</th><th>Manufacturer</th><th>MAC</th><th>Type</th><th>Speed</th><th>PnP identifier</th></tr></thead><tbody>
+                {% for item in hardware.network_adapters.all %}<tr><td>{{ item.name|default:"Not reported" }}</td><td>{{ item.manufacturer|default:"Not reported" }}</td><td>{{ item.mac_address|default:"Not reported" }}</td><td>{{ item.adapter_type|default:"Not reported" }}</td><td>{% if item.speed_mbps %}{{ item.speed_mbps }} Mbps{% else %}Not reported{% endif %}</td><td>{{ item.pnp_device_id|default:"Not reported" }}</td></tr>{% empty %}<tr><td colspan="6" class="empty-row">No physical network adapter inventory reported.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </div>
+        <div class="endpoint-panel"><h3>Hardware change history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Detected</th><th>Component</th><th>Change</th><th>Identifier</th><th>Previous value</th><th>New value</th><th>Source</th></tr></thead><tbody>
+            {% for item in hardware_history %}<tr><td>{{ item.detected_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.get_component_type_display }}</td><td>{{ item.get_change_type_display }}</td><td>{{ item.component_identifier|default:"Not reported" }}</td><td><code>{{ item.previous_value }}</code></td><td><code>{{ item.new_value }}</code></td><td>{{ item.get_source_display }}</td></tr>{% empty %}<tr><td colspan="7" class="empty-row">No hardware change history recorded.</td></tr>{% endfor %}
+        </tbody></table></div>{% if hardware_history.has_previous or hardware_history.has_next %}<div class="endpoint-pagination">{% if hardware_history.previous_url %}<a href="{{ hardware_history.previous_url }}#hardware">Previous</a>{% endif %}<span>Page {{ hardware_history.number }} of {{ hardware_history.paginator.num_pages }}</span>{% if hardware_history.next_url %}<a href="{{ hardware_history.next_url }}#hardware">Next</a>{% endif %}</div>{% endif %}</div>
+    </section>
+
+    <section id="software" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">APPLICATIONS</span><h2>Software inventory</h2></div></div>
+        <div class="endpoint-panel">
+            <form method="get" class="endpoint-filters" action="#software"><input type="search" name="software_q" value="{{ software_search }}" placeholder="Search name, publisher or version"><select name="software_status"><option value="installed" {% if software_status == "installed" %}selected{% endif %}>Currently installed</option><option value="removed" {% if software_status == "removed" %}selected{% endif %}>Uninstalled</option><option value="all" {% if software_status == "all" %}selected{% endif %}>All records</option></select><button type="submit">Filter</button></form>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Software</th><th>Version</th><th>Publisher</th><th>Architecture</th><th>Registry install date</th><th>Install location</th><th>Status</th><th>Installed at</th><th>Updated at</th><th>Uninstalled at</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>
+                {% for item in software_page %}<tr><td>{{ item.name }}</td><td>{{ item.version|default:"Not reported" }}</td><td>{{ item.publisher|default:"Not reported" }}</td><td>{{ item.architecture|default:"Not reported" }}</td><td>{{ item.install_date|default:"Not reported" }}</td><td>{{ item.install_location|default:"Not reported" }}</td><td>{% if item.is_installed %}Installed{% else %}Uninstalled{% endif %}</td><td>{{ item.installed_at|date:"d M Y, H:i T"|default:"Not reported" }}</td><td>{{ item.updated_at|date:"d M Y, H:i T"|default:"Not reported" }}</td><td>{{ item.uninstalled_at|date:"d M Y, H:i T"|default:"Not reported" }}</td><td>{{ item.first_seen|date:"d M Y, H:i T" }}</td><td>{{ item.last_seen|date:"d M Y, H:i T" }}</td></tr>{% empty %}<tr><td colspan="12" class="empty-row">No matching software inventory records.</td></tr>{% endfor %}
+            </tbody></table></div>
+            {% if software_page.has_previous or software_page.has_next %}<div class="endpoint-pagination">{% if software_page.previous_url %}<a href="{{ software_page.previous_url }}#software">Previous</a>{% endif %}<span>Page {{ software_page.number }} of {{ software_page.paginator.num_pages }} · {{ software_page.paginator.count }} records</span>{% if software_page.next_url %}<a href="{{ software_page.next_url }}#software">Next</a>{% endif %}</div>{% endif %}
+        </div>
+        <div class="endpoint-panel"><h3>Software installation history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Detected</th><th>Software</th><th>Version</th><th>Action</th></tr></thead><tbody>
+            {% for item in software_history %}<tr><td>{{ item.detected_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.name }}</td><td>{{ item.version|default:"Not reported" }}</td><td>{{ item.get_action_display }}</td></tr>{% empty %}<tr><td colspan="4" class="empty-row">No software history recorded.</td></tr>{% endfor %}
+        </tbody></table></div>{% if software_history.has_previous or software_history.has_next %}<div class="endpoint-pagination">{% if software_history.previous_url %}<a href="{{ software_history.previous_url }}#software">Previous</a>{% endif %}<span>Page {{ software_history.number }} of {{ software_history.paginator.num_pages }}</span>{% if software_history.next_url %}<a href="{{ software_history.next_url }}#software">Next</a>{% endif %}</div>{% endif %}</div>
+    </section>
+
+    <section id="performance" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">TIME SERIES</span><h2>Performance monitoring</h2></div><form method="get" class="range-filter" action="#performance"><label for="range">Time range</label><select id="range" name="range"><option value="24h" {% if metrics_range == "24h" %}selected{% endif %}>Last 24 hours</option><option value="7d" {% if metrics_range == "7d" %}selected{% endif %}>Last 7 days</option><option value="30d" {% if metrics_range == "30d" %}selected{% endif %}>Last 30 days</option><option value="all" {% if metrics_range == "all" %}selected{% endif %}>All records</option></select><button type="submit">Apply</button></form></div>
+        <div class="endpoint-panel"><h3>Latest logical drive measurements {% if latest_drive_is_stale %}<span class="endpoint-stale-badge">Stale</span>{% endif %}</h3><p class="section-note">Latest stored capacity samples, separate from physical disk inventory. A stale record retains its original timestamp.</p><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Drive</th><th>Filesystem</th><th>Total</th><th>Used</th><th>Free</th><th>Usage</th><th>Recorded</th></tr></thead><tbody>
+            {% for item in latest_drive_metrics %}<tr><td>{{ item.drive_letter }}</td><td>{{ item.filesystem|default:"Not reported" }}</td><td>{{ item.total_bytes|filesizeformat }}</td><td>{{ item.used_bytes|filesizeformat }}</td><td>{{ item.free_bytes|filesizeformat }}</td><td>{{ item.usage_percent|floatformat:1 }}%</td><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td></tr>{% empty %}<tr><td colspan="7" class="empty-row">No logical drive measurements reported.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+        <div class="endpoint-panel"><h3>CPU, memory and system drive history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Recorded</th><th>CPU</th><th>Memory used / total</th><th>Memory usage</th><th>System drive used / total</th><th>Free</th><th>Drive usage</th><th>Uptime</th></tr></thead><tbody>
+            {% for item in hardware_metrics %}<tr><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.cpu_usage|floatformat:1 }}%</td><td>{{ item.ram_used|floatformat:2 }} / {{ item.ram_total|floatformat:2 }} GB</td><td>{{ item.ram_percent|floatformat:1 }}%</td><td>{{ item.disk_used|floatformat:2 }} / {{ item.disk_total|floatformat:2 }} GB</td><td>{{ item.disk_free|floatformat:2 }} GB</td><td>{{ item.disk_percent|floatformat:1 }}%</td><td>{{ item.uptime|floatformat:0 }} sec</td></tr>{% empty %}<tr><td colspan="8" class="empty-row">No hardware metrics in this time range.</td></tr>{% endfor %}
+        </tbody></table></div>{% if hardware_metrics.has_previous or hardware_metrics.has_next %}<div class="endpoint-pagination">{% if hardware_metrics.previous_url %}<a href="{{ hardware_metrics.previous_url }}#performance">Previous</a>{% endif %}<span>Page {{ hardware_metrics.number }} of {{ hardware_metrics.paginator.num_pages }}</span>{% if hardware_metrics.next_url %}<a href="{{ hardware_metrics.next_url }}#performance">Next</a>{% endif %}</div>{% endif %}</div>
+        <div class="endpoint-panel"><h3>Logical drive history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Recorded</th><th>Drive</th><th>Filesystem</th><th>Total</th><th>Used</th><th>Free</th><th>Usage</th></tr></thead><tbody>
+            {% for item in drive_metrics %}<tr><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.drive_letter }}</td><td>{{ item.filesystem|default:"Not reported" }}</td><td>{{ item.total_bytes|filesizeformat }}</td><td>{{ item.used_bytes|filesizeformat }}</td><td>{{ item.free_bytes|filesizeformat }}</td><td>{{ item.usage_percent|floatformat:1 }}%</td></tr>{% empty %}<tr><td colspan="7" class="empty-row">No logical drive history in this time range.</td></tr>{% endfor %}
+        </tbody></table></div>{% if drive_metrics.has_previous or drive_metrics.has_next %}<div class="endpoint-pagination">{% if drive_metrics.previous_url %}<a href="{{ drive_metrics.previous_url }}#performance">Previous</a>{% endif %}<span>Page {{ drive_metrics.number }} of {{ drive_metrics.paginator.num_pages }}</span>{% if drive_metrics.next_url %}<a href="{{ drive_metrics.next_url }}#performance">Next</a>{% endif %}</div>{% endif %}</div>
+        <div class="endpoint-panel"><h3>Latest physical disk I/O {% if latest_disk_io_is_stale %}<span class="endpoint-stale-badge">Stale</span>{% endif %}</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Device</th><th>Read rate</th><th>Write rate</th><th>Read IOPS</th><th>Write IOPS</th><th>Recorded</th></tr></thead><tbody>
+            {% for item in latest_disk_io_metrics %}<tr><td>{{ item.disk_name }}</td><td>{{ item.read_bytes_per_sec|filesizeformat }}/s</td><td>{{ item.write_bytes_per_sec|filesizeformat }}/s</td><td>{{ item.read_iops|floatformat:2 }}</td><td>{{ item.write_iops|floatformat:2 }}</td><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td></tr>{% empty %}<tr><td colspan="6" class="empty-row">No physical disk I/O samples reported.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+        <div class="endpoint-panel"><h3>Physical disk I/O history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Recorded</th><th>Device</th><th>Read rate</th><th>Write rate</th><th>Read IOPS</th><th>Write IOPS</th></tr></thead><tbody>
+            {% for item in disk_io_metrics %}<tr><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.disk_name }}</td><td>{{ item.read_bytes_per_sec|filesizeformat }}/s</td><td>{{ item.write_bytes_per_sec|filesizeformat }}/s</td><td>{{ item.read_iops|floatformat:2 }}</td><td>{{ item.write_iops|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="6" class="empty-row">No disk I/O history in this time range.</td></tr>{% endfor %}
+        </tbody></table></div>{% if disk_io_metrics.has_previous or disk_io_metrics.has_next %}<div class="endpoint-pagination">{% if disk_io_metrics.previous_url %}<a href="{{ disk_io_metrics.previous_url }}#performance">Previous</a>{% endif %}<span>Page {{ disk_io_metrics.number }} of {{ disk_io_metrics.paginator.num_pages }}</span>{% if disk_io_metrics.next_url %}<a href="{{ disk_io_metrics.next_url }}#performance">Next</a>{% endif %}</div>{% endif %}</div>
+        <div class="endpoint-panel"><h3>Latest top processes {% if latest_process_is_stale %}<span class="endpoint-stale-badge">Stale</span>{% endif %}</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Memory</th><th>Memory bytes</th><th>Read bytes</th><th>Write bytes</th><th>Recorded</th></tr></thead><tbody>
+            {% for item in latest_processes %}<tr><td>{{ item.process_name }}</td><td>{{ item.pid }}</td><td>{{ item.cpu_percent|floatformat:2 }}%</td><td>{{ item.memory_percent|floatformat:2 }}%</td><td>{{ item.memory_bytes|filesizeformat }}</td><td>{{ item.read_bytes|filesizeformat }}</td><td>{{ item.write_bytes|filesizeformat }}</td><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td></tr>{% empty %}<tr><td colspan="8" class="empty-row">No process sample reported.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+        <div class="endpoint-panel"><h3>Process history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Recorded</th><th>Process</th><th>PID</th><th>CPU</th><th>Memory</th><th>Memory bytes</th><th>Read bytes</th><th>Write bytes</th></tr></thead><tbody>
+            {% for item in process_metrics %}<tr><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.process_name }}</td><td>{{ item.pid }}</td><td>{{ item.cpu_percent|floatformat:2 }}%</td><td>{{ item.memory_percent|floatformat:2 }}%</td><td>{{ item.memory_bytes|filesizeformat }}</td><td>{{ item.read_bytes|filesizeformat }}</td><td>{{ item.write_bytes|filesizeformat }}</td></tr>{% empty %}<tr><td colspan="8" class="empty-row">No process history in this time range.</td></tr>{% endfor %}
+        </tbody></table></div>{% if process_metrics.has_previous or process_metrics.has_next %}<div class="endpoint-pagination">{% if process_metrics.previous_url %}<a href="{{ process_metrics.previous_url }}#performance">Previous</a>{% endif %}<span>Page {{ process_metrics.number }} of {{ process_metrics.paginator.num_pages }}</span>{% if process_metrics.next_url %}<a href="{{ process_metrics.next_url }}#performance">Next</a>{% endif %}</div>{% endif %}</div>
+    </section>
+
+    <section id="network" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">ADAPTER INVENTORY AND TELEMETRY</span><h2>Network information</h2></div></div>
+        <div class="endpoint-panel"><h3>Physical adapter inventory</h3><p class="section-note">Hardware inventory is shown separately from network metric history.</p><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Name</th><th>Manufacturer</th><th>MAC</th><th>Type</th><th>Speed</th><th>PnP device identifier</th></tr></thead><tbody>
+            {% for item in hardware.network_adapters.all %}<tr><td>{{ item.name|default:"Not reported" }}</td><td>{{ item.manufacturer|default:"Not reported" }}</td><td>{{ item.mac_address|default:"Not reported" }}</td><td>{{ item.adapter_type|default:"Not reported" }}</td><td>{% if item.speed_mbps %}{{ item.speed_mbps }} Mbps{% else %}Not reported{% endif %}</td><td>{{ item.pnp_device_id|default:"Not reported" }}</td></tr>{% empty %}<tr><td colspan="6" class="empty-row">No physical network adapter inventory reported.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+        <div class="endpoint-panel"><h3>Network metric history</h3><div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Recorded</th><th>Local IP</th><th>MAC</th><th>Server latency</th></tr></thead><tbody>
+            {% for item in network_metrics %}<tr><td>{{ item.recorded_at|date:"d M Y, H:i:s T" }}</td><td>{{ item.local_ip|default:"Not reported" }}</td><td>{{ item.mac_address|default:"Not reported" }}</td><td>{% if item.server_latency != None %}{{ item.server_latency|floatformat:1 }} ms{% else %}Not reported{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="empty-row">No network metrics in this time range.</td></tr>{% endfor %}
+        </tbody></table></div>{% if network_metrics.has_previous or network_metrics.has_next %}<div class="endpoint-pagination">{% if network_metrics.previous_url %}<a href="{{ network_metrics.previous_url }}#network">Previous</a>{% endif %}<span>Page {{ network_metrics.number }} of {{ network_metrics.paginator.num_pages }}</span>{% if network_metrics.next_url %}<a href="{{ network_metrics.next_url }}#network">Next</a>{% endif %}</div>{% endif %}</div>
+    </section>
+
+    <section id="events" class="endpoint-section">
+        <div class="section-heading"><div><span class="eyebrow">FILTERED TO THIS ENDPOINT</span><h2>Windows Events</h2></div><a class="endpoint-link" href="{% url 'windows-event-list' %}?agent_id={{ agent.agent_id }}">Open Event Explorer</a></div>
+        <div class="endpoint-panel">
+            <form method="get" class="endpoint-filters" action="#events"><input type="search" name="event_q" value="{{ event_search }}" placeholder="Search event ID, provider or summary"><select name="channel"><option value="">All channels</option>{% for channel in event_channels %}<option value="{{ channel }}" {% if channel == event_channel %}selected{% endif %}>{{ channel }}</option>{% endfor %}</select><select name="severity"><option value="">All severities</option><option value="critical" {% if event_severity == "critical" %}selected{% endif %}>Critical</option><option value="error" {% if event_severity == "error" %}selected{% endif %}>Error</option><option value="warning" {% if event_severity == "warning" %}selected{% endif %}>Warning</option><option value="informational" {% if event_severity == "informational" %}selected{% endif %}>Informational</option></select><button type="submit">Filter</button></form>
+            <p class="section-note">Event time range follows the selected performance range ({{ metrics_range }}). Source XML is not embedded here; access follows the existing superuser-only raw XML rule.</p>
+            <div class="table-responsive"><table class="table endpoint-table"><thead><tr><th>Event time</th><th>Severity</th><th>Event ID</th><th>Channel</th><th>Provider</th><th>Classification</th><th>Summary</th><th>Raw XML</th></tr></thead><tbody>
+                {% for item in events %}<tr><td>{{ item.event_timestamp|date:"d M Y, H:i:s T" }}</td><td>{{ item.get_normalized_severity_display|default:item.get_level_display }}</td><td><a href="{% url 'windows-event-detail' item.id %}">{{ item.event_id }}</a></td><td>{{ item.channel }}</td><td>{{ item.provider|default:"Not reported" }}</td><td>{{ item.get_classification_status_display }}{% if item.classification_rule_id %}<small class="d-block">{{ item.classification_rule_id }} · v{{ item.classification_version }}</small>{% endif %}</td><td>{{ item.summary|default:item.safe_message|truncatechars:220 }}</td><td>{{ item.get_raw_xml_status_display }}</td></tr>{% empty %}<tr><td colspan="8" class="empty-row">No matching Windows Events recorded for this endpoint.</td></tr>{% endfor %}
+            </tbody></table></div>
+            {% if events.has_previous or events.has_next %}<div class="endpoint-pagination">{% if events.previous_url %}<a href="{{ events.previous_url }}#events">Previous</a>{% endif %}<span>Page {{ events.number }} of {{ events.paginator.num_pages }} · {{ events.paginator.count }} events</span>{% if events.next_url %}<a href="{{ events.next_url }}#events">Next</a>{% endif %}</div>{% endif %}
+        </div>
+        <p class="endpoint-security-note">EventData, parsed fields, source metadata, provider GUID, source level, rendered message, received time, raw XML availability and classification details are available on the restricted Event Detail page.</p>
+    </section>
+
+    <footer class="endpoint-footer">INDUSTRIX · Endpoint data is shown with its stored measurement or event timestamp.</footer>
+</main>
+</body>
+</html>

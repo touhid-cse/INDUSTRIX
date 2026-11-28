@@ -1,0 +1,29 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Windows Event {{ event.event_id }} | INDUSTRIX{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <a href="{% url 'windows-event-list' %}">← Events</a>
+    <h1 class="h3 mt-3">{{ event.summary|default:safe_message|default:'Windows Event' }}</h1>
+    <dl class="row">
+        <dt class="col-sm-3">Agent</dt><dd class="col-sm-9">{{ event.agent.hostname }} · {{ event.agent.agent_id }}</dd>
+        <dt class="col-sm-3">Channel / Provider</dt><dd class="col-sm-9">{{ event.channel }} / {{ event.provider }} ({{ event.provider_guid|default:'GUID unavailable' }})</dd>
+        <dt class="col-sm-3">Event ID / Record</dt><dd class="col-sm-9">{{ event.event_id }} / {{ event.record_id }}</dd>
+        <dt class="col-sm-3">Event timestamp</dt><dd class="col-sm-9">{{ event.event_timestamp|date:"d M Y, H:i:s T" }}</dd>
+        <dt class="col-sm-3">Received timestamp</dt><dd class="col-sm-9">{{ event.received_at|date:"d M Y, H:i:s T" }}</dd>
+        <dt class="col-sm-3">Source level / normalized severity</dt><dd class="col-sm-9">{{ event.source_level|default:'Not reported' }} / {{ event.normalized_severity|default:'Unassigned' }}</dd>
+        <dt class="col-sm-3">Classification</dt><dd class="col-sm-9">{{ event.category }} / {{ event.subcategory|default:'Not classified' }} / {{ event.event_type|default:'Not classified' }} ({{ event.classification_status }})</dd>
+        <dt class="col-sm-3">Classification rule</dt><dd class="col-sm-9">{{ event.classification_rule_id|default:'Not classified' }} / {{ event.classification_version|default:'Not reported' }}</dd>
+        <dt class="col-sm-3">Computer / username</dt><dd class="col-sm-9">{{ event.computer_name|default:'Not reported' }} / {{ event.username|default:'Not reported' }}</dd>
+    </dl>
+    <h2 class="h5">Rendered message (sensitive values redacted)</h2>
+    <pre class="p-3 bg-light text-wrap">{{ safe_message }}</pre>
+    <h2 class="h5">EventData JSON (sensitive keys removed)</h2>
+    <pre class="p-3 bg-light">{{ safe_event_data|pprint }}</pre>
+    <h2 class="h5">Parsed data</h2>
+    <pre class="p-3 bg-light">{{ safe_parsed_data|pprint }}</pre>
+    <h2 class="h5">Source metadata</h2>
+    <pre class="p-3 bg-light">{{ event.source_metadata|pprint }}</pre>
+    <p>Raw XML availability: {{ event.get_raw_xml_status_display }}</p>
+    {% if show_raw_xml and event.raw_event_xml %}<h2 class="h5">Raw XML (superuser only)</h2><pre class="p-3 bg-light text-wrap">{{ event.raw_event_xml }}</pre>{% endif %}
+</div>
+{% endblock %}

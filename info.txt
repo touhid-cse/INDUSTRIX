@@ -1,0 +1,17 @@
+Agent Registration API
+
+http://192.168.130.32:8000/api/agents/register/
+
+
+
+
+===== INDUSTRIX AGENT =====
+Hardware API: http://192.168.130.32:8000/api/monitoring/6cae96ae-d16f-4bbd-9b74-b02c2ff64aaa/metrics/
+Network API: http://192.168.130.32:8000/api/network/6cae96ae-d16f-4bbd-9b74-b02c2ff64aaa/metrics/
+Heartbeat API: http://192.168.130.32:8000/api/agents/6cae96ae-d16f-4bbd-9b74-b02c2ff64aaa/heartbeat/
+
+http://192.168.130.32:8000/endpoint/6cae96ae-d16f-4bbd-9b74-b02c2ff64aaa/
+
+
+
+99aabbf5-42de-43ae-a7c5-8b3e5e9b1143

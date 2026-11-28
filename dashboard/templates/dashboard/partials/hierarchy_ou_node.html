@@ -1,0 +1,169 @@
+
+{% for ou in ou_nodes %}
+<div class="hierarchy-node ou-node">
+
+    <div class="hierarchy-row">
+
+        <button type="button"
+                class="tree-toggle"
+                data-tree-toggle
+                aria-label="Expand OU">
+            ▸
+        </button>
+
+        <a class="hierarchy-link"
+           href="?organization={{ organization.id }}&domain={{ domain.id }}&ou={{ ou.id }}">
+            📁 {{ ou.name }}
+            <span class="tree-count">{{ ou.agent_count }}</span>
+        </a>
+
+        {% if user.is_staff %}
+        <button type="button"
+                class="tree-more"
+                data-menu-toggle
+                aria-label="OU actions">⋮</button>
+
+        <div class="hierarchy-menu">
+
+            <form method="POST" action="{% url 'update-ou' ou.id %}" class="hierarchy-move-form">
+                {% csrf_token %}
+                <label class="small text-muted px-2" for="ou-parent-{{ ou.id }}">Move OU under</label>
+                <select id="ou-parent-{{ ou.id }}"
+                        name="parent"
+                        class="form-select form-select-sm m-2"
+                        aria-label="Move {{ ou.name }} under another OU">
+                    <option value="">Root OU</option>
+                    {% for candidate in domain.all_ous %}
+                        {% if candidate.id != ou.id %}
+                        <option value="{{ candidate.id }}" {% if ou.parent_id == candidate.id %}selected{% endif %}>
+                            {{ candidate.name }}
+                        </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit">Move OU</button>
+            </form>
+
+            <form method="POST" action="{% url 'create-ou' %}">
+                {% csrf_token %}
+                <input type="hidden" name="domain" value="{{ domain.id }}">
+                <input type="hidden" name="parent" value="{{ ou.id }}">
+
+                <input type="text"
+                       name="name"
+                       class="form-control form-control-sm m-2"
+                       placeholder="New Sub-OU name"
+                       maxlength="150"
+                       required>
+
+                <button type="submit">+ Create Sub-OU</button>
+            </form>
+
+            <button type="button"
+                    data-action="rename"
+                    data-name="{{ ou.name }}"
+                    data-url="{% url 'update-ou' ou.id %}">
+                Rename
+            </button>
+
+            <button type="button"
+                    data-action="settings"
+                    data-name="{{ ou.name }}"
+                    data-description="{{ ou.description|default:'' }}"
+                    data-active="{{ ou.is_active|yesno:'1,0' }}"
+                    data-url="{% url 'ou-settings' ou.id %}">
+                Settings
+            </button>
+
+            <button type="button"
+                    class="text-danger"
+                    data-action="delete"
+                    data-name="{{ ou.name }}"
+                    data-url="{% url 'delete-ou' ou.id %}">
+                Delete
+            </button>
+
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="hierarchy-children">
+
+        {% for tree_agent in ou.tree_agents %}
+        <div class="hierarchy-row agent-tree-row">
+
+            <span class="agent-tree-spacer"></span>
+
+            <a class="hierarchy-link agent-tree-link"
+               href="{% url 'endpoint_details' tree_agent.agent_id %}">
+
+                {% if tree_agent.status == "online" %}
+                    <span class="tree-status online"></span>
+                {% else %}
+                    <span class="tree-status offline"></span>
+                {% endif %}
+
+                💻 {{ tree_agent.hostname }}
+            </a>
+
+            {% if user.is_staff %}
+            <button type="button"
+                    class="tree-more"
+                    data-menu-toggle
+                    aria-label="Agent actions">⋮</button>
+
+            <div class="hierarchy-menu agent-action-menu">
+
+                <form method="POST"
+                      action="{% url 'assign-agent-to-ou' tree_agent.agent_id %}">
+                    {% csrf_token %}
+
+                    <label class="small text-muted px-2">
+                        Assign / Move to OU
+                    </label>
+
+                    <select name="organizational_unit"
+                            class="form-select form-select-sm m-2"
+                            required>
+
+                        <option value="">Select OU</option>
+
+                        {% for org_option in organizations %}
+                            {% for domain_option in org_option.domains.all %}
+                                {% for ou_option in domain_option.all_ous %}
+                                    <option value="{{ ou_option.id }}"
+                                        {% if tree_agent.organizational_unit_id == ou_option.id %}selected{% endif %}>
+                                        {{ org_option.name }} / {{ domain_option.name }} / {{ ou_option.name }}
+                                    </option>
+                                {% endfor %}
+                            {% endfor %}
+                        {% endfor %}
+
+                    </select>
+
+                    <button type="submit">Assign / Move</button>
+                </form>
+
+                <form method="POST"
+                      action="{% url 'remove-agent-from-ou' tree_agent.agent_id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="text-danger">
+                        Remove from OU
+                    </button>
+                </form>
+
+            </div>
+            {% endif %}
+
+        </div>
+        {% endfor %}
+
+        {% if ou.children_tree %}
+            {% include "dashboard/partials/hierarchy_ou_node.html" with ou_nodes=ou.children_tree %}
+        {% endif %}
+
+    </div>
+
+</div>
+{% endfor %}
